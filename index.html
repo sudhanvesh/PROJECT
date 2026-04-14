@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Library Management System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0e0d0b;
+      --surface: #161511;
+      --card: #1c1b17;
+      --border: #2e2c24;
+      --gold: #c9a84c;
+      --gold-dim: #8a6f2e;
+      --cream: #f0e8d0;
+      --muted: #7a7568;
+      --red: #c0392b;
+      --green: #2ecc71;
+      --text: #e8e0cc;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 28px 48px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+    }
+    header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(26px, 4vw, 40px);
+      color: var(--gold);
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+    header span {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: calc(100vh - 91px);
+    }
+
+    nav {
+      border-right: 1px solid var(--border);
+      padding: 28px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    nav .section-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 24px 6px;
+      margin-top: 14px;
+    }
+    nav button {
+      all: unset;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 24px;
+      font-size: 14px;
+      color: var(--muted);
+      transition: color .15s, background .15s;
+      border-left: 2px solid transparent;
+    }
+    nav button:hover { color: var(--text); background: rgba(201,168,76,.04); }
+    nav button.active {
+      color: var(--gold);
+      border-left-color: var(--gold);
+      background: rgba(201,168,76,.06);
+    }
+    nav button .icon { font-size: 15px; width: 20px; text-align: center; }
+
+    main { padding: 36px 48px; }
+
+    .panel { display: none; animation: fadeIn .22s ease; }
+    .panel.active { display: block; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+
+    .panel-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      color: var(--cream);
+      margin-bottom: 3px;
+    }
+    .panel-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      max-width: 520px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--muted);
+    }
+    input[type="text"], input[type="number"] {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s;
+      width: 100%;
+    }
+    input:focus { border-color: var(--gold-dim); }
+    input::placeholder { color: #4a4840; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--gold); color: #0e0d0b; }
+    .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-success { background: #1a5c35; color: var(--green); border: 1px solid #2ecc7130; }
+    .btn:hover { opacity: .82; }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+      border-radius: 8px;
+      padding: 13px 18px;
+      font-size: 13px;
+      color: var(--text);
+      max-width: 300px;
+      z-index: 9999;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .28s, transform .28s;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: none; }
+    #toast.error { border-left-color: var(--red); }
+    #toast.success { border-left-color: var(--green); }
+
+    .search-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      margin-bottom: 24px;
+      max-width: 480px;
+      flex-wrap: wrap;
+    }
+    .search-row .field { flex: 1; min-width: 140px; }
+
+    .book-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px 24px;
+      max-width: 520px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 3px 16px;
+    }
+    .bk-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 19px;
+      color: var(--cream);
+    }
+    .bk-id {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--gold);
+      text-align: right;
+      grid-row: 1;
+      grid-column: 2;
+      align-self: center;
+    }
+    .bk-author {
+      font-size: 13px;
+      color: var(--muted);
+      grid-column: 1;
+      margin-bottom: 10px;
+    }
+    .avail-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-family: 'DM Mono', monospace;
+      grid-column: 1 / -1;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .dot.green { background: var(--green); }
+    .dot.red { background: var(--red); }
+
+    .stats-row {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 22px;
+      flex: 1;
+      min-width: 110px;
+    }
+    .stat-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px;
+      color: var(--gold);
+    }
+    .stat-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead tr { border-bottom: 1px solid var(--border); }
+    th {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--muted);
+      padding: 9px 14px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+    tbody tr:hover { background: rgba(201,168,76,.025); }
+    .td-id { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--gold); }
+    .td-avail { font-weight: 500; }
+    .td-avail.ok { color: var(--green); }
+    .td-avail.out { color: var(--red); }
+    .empty-msg { text-align: center; padding: 56px 0; color: var(--muted); font-size: 14px; }
+    .not-found { color: var(--muted); font-size: 14px; }
+
+    @media (max-width: 700px) {
+      .shell { grid-template-columns: 1fr; }
+      nav { flex-direction: row; overflow-x: auto; padding: 6px 0; border-right: none; border-bottom: 1px solid var(--border); }
+      nav .section-label { display: none; }
+      nav button { padding: 10px 14px; border-left: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+      nav button.active { border-left: none; border-bottom-color: var(--gold); }
+      main { padding: 22px 18px; }
+      header { padding: 18px 20px; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Library Management System</h1>
+</header>
+
+<div class="shell">
+  <nav>
+    <span class="section-label">Manage</span>
+    <button class="active" onclick="showPanel('add', this)">
+      <span class="icon">＋</span> Add Book
+    </button>
+    <button onclick="showPanel('search', this)">
+      <span class="icon">⌕</span> Search Book
+    </button>
+    <button onclick="showPanel('issue', this)">
+      <span class="icon">↗</span> Issue Book
+    </button>
+    <button onclick="showPanel('return', this)">
+      <span class="icon">↙</span> Return Book
+    </button>
+    <button onclick="showPanel('delete', this)">
+      <span class="icon">✕</span> Delete Book
+    </button>
+    <span class="section-label">View</span>
+    <button onclick="showPanel('all', this)">
+      <span class="icon">≡</span> All Books
+    </button>
+  </nav>
+
+  <main>
+
+    <!-- ADD -->
+    <div id="panel-add" class="panel active">
+      <div class="panel-title">Add New Book</div>
+      <div class="panel-sub">Register a new book into the library catalog. Max 100 titles.</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Book ID</label>
+          <input type="number" id="add-id" placeholder="e.g. 101"/>
+        </div>
+        <div class="field">
+          <label>Quantity</label>
+          <input type="number" id="add-qty" placeholder="e.g. 5"/>
+        </div>
+        <div class="field full">
+          <label>Book Name</label>
+          <input type="text" id="add-name" placeholder="e.g. The Great Gatsby"/>
+        </div>
+        <div class="field full">
+          <label>Author Name</label>
+          <input type="text" id="add-author" placeholder="e.g. F. Scott Fitzgerald"/>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="addBook()">Add to Library</button>
+        <button class="btn btn-secondary" onclick="clearAdd()">Clear</button>
+      </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div id="panel-search" class="panel">
+      <div class="panel-title">Search Book</div>
+      <div class="panel-sub">Lookup a book record by its unique ID.</div>
+      <div class="search-row">
+        <div class="field">
+          <label>Book ID</label>
+          <input type="number" id="search-id" placeholder="Enter ID"/>
+        </div>
+        <button class="btn btn-primary" onclick="searchBook()">Search</button>
+      </div>
+      <div id="search-result"></div>
+    </div>
+
+    <!-- ISSUE -->
+    <div id="panel-issue" class="panel">
+      <div class="panel-title">Issue Book</div>
+      <div class="panel-sub">Lend a copy — decreases the available count by one.</div>
+      <div class="search-row">
+        <div class="field">
+          <label>Book ID</label>
+          <input type="number" id="issue-id" placeholder="Enter ID"/>
+        </div>
+        <button class="btn btn-primary" onclick="issueBook()">Issue</button>
+      </div>
+      <div id="issue-result"></div>
+    </div>
+
+    <!-- RETURN -->
+    <div id="panel-return" class="panel">
+      <div class="panel-title">Return Book</div>
+      <div class="panel-sub">Accept a returned copy — increases the available count by one.</div>
+      <div class="search-row">
+        <div class="field">
+          <label>Book ID</label>
+          <input type="number" id="return-id" placeholder="Enter ID"/>
+        </div>
+        <button class="btn btn-success" onclick="returnBook()">Return</button>
+      </div>
+      <div id="return-result"></div>
+    </div>
+
+    <!-- DELETE -->
+    <div id="panel-delete" class="panel">
+      <div class="panel-title">Delete Book</div>
+      <div class="panel-sub">Permanently remove a book record from the catalog.</div>
+      <div class="search-row">
+        <div class="field">
+          <label>Book ID</label>
+          <input type="number" id="delete-id" placeholder="Enter ID"/>
+        </div>
+        <button class="btn btn-danger" onclick="deleteBook()">Delete</button>
+      </div>
+      <div id="delete-result"></div>
+    </div>
+
+    <!-- ALL BOOKS -->
+    <div id="panel-all" class="panel">
+      <div class="panel-title">All Books</div>
+      <div class="panel-sub">Complete catalog with live availability.</div>
+      <div class="stats-row" id="stats-row"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Book Name</th>
+              <th>Author</th>
+              <th>Total Qty</th>
+              <th>Available</th>
+            </tr>
+          </thead>
+          <tbody id="book-table-body"></tbody>
+        </table>
+        <div id="table-empty" class="empty-msg" style="display:none">
+          No books in the library yet. Head to <strong>Add Book</strong> to get started.
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  /* Data store — mirrors C++ array[100] */
+  let library = [];
+
+  /* Navigation */
+  function showPanel(id, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + id).classList.add('active');
+    btn.classList.add('active');
+    if (id === 'all') renderTable();
+  }
+
+  /* Toast notification */
+  let toastTimer;
+  function toast(msg, type) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'show' + (type ? ' ' + type : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = ''; }, 2800);
+  }
+
+  /* Book card HTML */
+  function bookCardHTML(b) {
+    const avail = b.available > 0;
+    return `<div class="book-card">
+      <div class="bk-title">${b.name}</div>
+      <div class="bk-id">#${b.id}</div>
+      <div class="bk-author">by ${b.author}</div>
+      <div class="avail-badge">
+        <span class="dot ${avail ? 'green' : 'red'}"></span>
+        ${b.available} of ${b.quantity} available
+      </div>
+    </div>`;
+  }
+
+  /* ADD BOOK */
+  function addBook() {
+    if (library.length >= 100) {
+      toast('Library is full! Cannot add more than 100 books.', 'error'); return;
+    }
+    const id     = document.getElementById('add-id').value.trim();
+    const name   = document.getElementById('add-name').value.trim();
+    const author = document.getElementById('add-author').value.trim();
+    const qty    = parseInt(document.getElementById('add-qty').value);
+
+    if (!id || !name || !author || isNaN(qty) || qty <= 0) {
+      toast('Please fill all fields correctly.', 'error'); return;
+    }
+    if (library.find(b => b.id == id)) {
+      toast('A book with this ID already exists.', 'error'); return;
+    }
+    library.push({ id, name, author, quantity: qty, available: qty });
+    toast('Book added successfully!', 'success');
+    clearAdd();
+  }
+
+  function clearAdd() {
+    ['add-id','add-name','add-author','add-qty'].forEach(i => document.getElementById(i).value = '');
+  }
+
+  /* SEARCH BOOK */
+  function searchBook() {
+    const id  = document.getElementById('search-id').value.trim();
+    const res = document.getElementById('search-result');
+    if (!id) { toast('Enter a Book ID.', 'error'); return; }
+    if (library.length === 0) { res.innerHTML = '<p class="not-found">No books in library.</p>'; return; }
+    const book = library.find(b => b.id == id);
+    res.innerHTML = book ? bookCardHTML(book) : `<p class="not-found">No book found with ID ${id}.</p>`;
+  }
+
+  /* ISSUE BOOK */
+  function issueBook() {
+    const id  = document.getElementById('issue-id').value.trim();
+    const res = document.getElementById('issue-result');
+    if (!id) { toast('Enter a Book ID.', 'error'); return; }
+    if (library.length === 0) { res.innerHTML = '<p class="not-found">No books available to issue.</p>'; return; }
+    const book = library.find(b => b.id == id);
+    if (!book) { res.innerHTML = `<p class="not-found">Book not found.</p>`; toast('Book not found.', 'error'); return; }
+    if (book.available <= 0) {
+      res.innerHTML = bookCardHTML(book);
+      toast('Book is not available right now.', 'error'); return;
+    }
+    book.available--;
+    res.innerHTML = bookCardHTML(book);
+    toast('Book issued successfully!', 'success');
+  }
+
+  /* RETURN BOOK */
+  function returnBook() {
+    const id  = document.getElementById('return-id').value.trim();
+    const res = document.getElementById('return-result');
+    if (!id) { toast('Enter a Book ID.', 'error'); return; }
+    if (library.length === 0) { res.innerHTML = '<p class="not-found">No books in library records.</p>'; return; }
+    const book = library.find(b => b.id == id);
+    if (!book) { res.innerHTML = `<p class="not-found">Book not found.</p>`; toast('Book not found.', 'error'); return; }
+    if (book.available >= book.quantity) {
+      res.innerHTML = bookCardHTML(book);
+      toast('All books are already in the library. Return not needed.', 'error'); return;
+    }
+    book.available++;
+    res.innerHTML = bookCardHTML(book);
+    toast('Book returned successfully!', 'success');
+  }
+
+  /* DELETE BOOK — shifts array like C++ */
+  function deleteBook() {
+    const id  = document.getElementById('delete-id').value.trim();
+    const res = document.getElementById('delete-result');
+    if (!id) { toast('Enter a Book ID.', 'error'); return; }
+    if (library.length === 0) { res.innerHTML = '<p class="not-found">No books available to delete.</p>'; return; }
+    const idx = library.findIndex(b => b.id == id);
+    if (idx === -1) {
+      res.innerHTML = `<p class="not-found">Book not found.</p>`;
+      toast('Book not found.', 'error'); return;
+    }
+    library.splice(idx, 1); // equivalent to C++ shift loop
+    res.innerHTML = `<p style="color:var(--green);font-size:14px">Book #${id} deleted successfully.</p>`;
+    toast('Book deleted successfully!', 'success');
+    document.getElementById('delete-id').value = '';
+  }
+
+  /* ALL BOOKS — table + stats */
+  function renderTable() {
+    const tbody    = document.getElementById('book-table-body');
+    const empty    = document.getElementById('table-empty');
+    const statsRow = document.getElementById('stats-row');
+
+    if (library.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = 'block';
+      statsRow.innerHTML = '';
+      return;
+    }
+    empty.style.display = 'none';
+
+    const total     = library.length;
+    const totalCopy = library.reduce((s,b) => s + b.quantity, 0);
+    const issued    = library.reduce((s,b) => s + (b.quantity - b.available), 0);
+    statsRow.innerHTML = `
+      <div class="stat"><div class="stat-num">${total}</div><div class="stat-label">Titles</div></div>
+      <div class="stat"><div class="stat-num">${totalCopy}</div><div class="stat-label">Total Copies</div></div>
+      <div class="stat"><div class="stat-num">${issued}</div><div class="stat-label">Issued</div></div>
+      <div class="stat"><div class="stat-num">${totalCopy - issued}</div><div class="stat-label">Available</div></div>
+    `;
+
+    tbody.innerHTML = library.map(b => `
+      <tr>
+        <td class="td-id">#${b.id}</td>
+        <td>${b.name}</td>
+        <td style="color:var(--muted)">${b.author}</td>
+        <td>${b.quantity}</td>
+        <td class="td-avail ${b.available > 0 ? 'ok' : 'out'}">${b.available}</td>
+      </tr>
+    `).join('');
+  }
+</script>
+</body>
+</html>
